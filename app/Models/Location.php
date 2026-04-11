@@ -1,0 +1,20 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Location extends Model
+{
+    protected $fillable = [
+        'name',
+        'country',
+        'address',
+    ];
+
+    // A location has many software inventories
+    public function softwareInventories()
+    {
+        return $this->hasMany(SoftwareInventory::class);
+    }
+}
