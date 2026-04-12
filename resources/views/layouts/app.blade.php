@@ -539,5 +539,12 @@
             }, 5000);
         });
     </script>
+    <script>
+document.addEventListener("click", function () {
+    document.querySelectorAll('.dropdown-backdrop, .modal-backdrop')
+        .forEach(el => el.remove());
+    document.body.classList.remove('modal-open');
+});
+</script>
 </body>
 </html>

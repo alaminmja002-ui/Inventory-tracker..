@@ -15,12 +15,15 @@ use App\Http\Controllers\ReportController;
 */
 
 // ========================================
-// AUTHENTICATION ROUTES (MUST BE FIRST - NO MIDDLEWARE)
+// AUTHENTICATION R OUTES (MUST BE FIRST - NO MIDDLEWARE)
 // ========================================
-Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login']);
-Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-Route::post('/register', [AuthController::class, 'register']);
+// NEW:
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login']);
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register']);
+});
 
 // ========================================
 // PROTECTED ROUTES (Login Required)
@@ -31,7 +34,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // DASHBOARD
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::middleware('auth')->get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     // ========================================
     // INVENTORY ROUTES (All users can view)
@@ -70,4 +73,3 @@ Route::middleware('auth')->group(function () {
 // CATCH-ALL FALLBACK
 // ========================================
 // Redirect root to login
-Route::redirect('/', '/login');
