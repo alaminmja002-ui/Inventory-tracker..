@@ -26,7 +26,7 @@
         </div>
         <div class="col-lg-3 col-md-6 mb-3">
             <div class="stat-card">
-                <div class="stat-icon" style="color: var(--success-color);">
+                <div class="stat-icon active-glow" style="color: var(--success-color);">
                     <i class="fas fa-check-circle"></i>
                 </div>
                 <div class="stat-label">Active</div>
@@ -35,7 +35,7 @@
         </div>
         <div class="col-lg-3 col-md-6 mb-3">
             <div class="stat-card">
-                <div class="stat-icon" style="color: var(--warning-color);">
+                <div class="stat-icon icon-pulse-slow" style="color: var(--warning-color);">
                     <i class="fas fa-exclamation-triangle"></i>
                 </div>
                 <div class="stat-label">Expiring Soon (≤30 days)</div>
@@ -44,7 +44,7 @@
         </div>
         <div class="col-lg-3 col-md-6 mb-3">
             <div class="stat-card">
-                <div class="stat-icon" style="color: var(--danger-color);">
+                <div class="stat-icon icon-pulse-fast" style="color: var(--danger-color);">
                     <i class="fas fa-times-circle"></i>
                 </div>
                 <div class="stat-label">Expired</div>
@@ -91,11 +91,11 @@
                                             <td>{{ $inv->renewal_date->format('M d, Y') }}</td>
                                             <td>
                                                 @if($inv->days_remaining <= 7)
-                                                    <span class="badge status-expired">{{ $inv->days_remaining }} days</span>
+                                                    <span class="badge status-expired"><i class="fas fa-exclamation-circle icon-pulse-fast"></i> {{ $inv->days_remaining }} days</span>
                                                 @elseif($inv->days_remaining <= 14)
-                                                    <span class="badge status-expiring">{{ $inv->days_remaining }} days</span>
+                                                    <span class="badge status-expiring"><i class="fas fa-hourglass-end icon-pulse-slow"></i> {{ $inv->days_remaining }} days</span>
                                                 @else
-                                                    <span class="badge" style="background-color: #fcd34d; color: #78350f;">{{ $inv->days_remaining }} days</span>
+                                                    <span class="badge" style="background-color: #fcd34d; color: #78350f;"><i class="fas fa-calendar-alt"></i> {{ $inv->days_remaining }} days</span>
                                                 @endif
                                             </td>
                                             @if(auth()->user()->isAdmin())
@@ -165,11 +165,11 @@
                                         <td>{{ $inv->renewal_date->format('M d, Y') }}</td>
                                         <td>
                                             @if($inv->is_expired)
-                                                <span class="badge status-expired">Expired</span>
+                                                <span class="badge status-expired"><i class="fas fa-times-circle icon-pulse-fast"></i> Expired</span>
                                             @elseif($inv->is_expiring_soon)
-                                                <span class="badge status-expiring">Expiring Soon</span>
+                                                <span class="badge status-expiring"><i class="fas fa-exclamation-triangle icon-pulse-slow"></i> Expiring Soon</span>
                                             @else
-                                                <span class="badge status-active">Active</span>
+                                                <span class="badge status-active"><i class="fas fa-check-circle active-glow-badge"></i> Active</span>
                                             @endif
                                         </td>
                                         @if(auth()->user()->isAdmin())
@@ -318,23 +318,26 @@
         <div class="row mt-4">
             <div class="col-12">
                 <div class="card">
-                    <div class="card-header">
+                    <div class="card-header d-flex justify-content-between align-items-center">
                         <h5 class="mb-0"><i class="fas fa-chart-bar"></i> Admin Statistics</h5>
                     </div>
                     <div class="card-body">
                         <div class="row">
                             <div class="col-md-3 mb-3">
-                                <h6 class="text-muted">Total Users</h6>
+                                <h6 class="text-muted"><i class="fas fa-users" style="color: #4f46e5;"></i> Total Users</h6>
                                 <h3 style="color: var(--primary-color);">
                                     @php
                                         $totalUsers = \App\Models\User::count();
                                     @endphp
                                     {{ $totalUsers }}
                                 </h3>
+                                <a href="{{ route('users.index') }}" class="btn btn-sm btn-primary mt-2" style="font-size: 0.85rem;">
+                                    <i class="fas fa-users-cog"></i> Manage Users
+                                </a>
                             </div>
                             <div class="col-md-3 mb-3">
-                                <h6 class="text-muted">Total Vendors</h6>
-                                <h3 style="color: var(--primary-color);">
+                                <h6 class="text-muted"><i class="fas fa-store" style="color: #10b981;"></i> Total Vendors</h6>
+                                <h3 style="color: #10b981;">
                                     @php
                                         $totalVendors = \App\Models\Vendor::count();
                                     @endphp
@@ -342,8 +345,8 @@
                                 </h3>
                             </div>
                             <div class="col-md-3 mb-3">
-                                <h6 class="text-muted">Total Locations</h6>
-                                <h3 style="color: var(--primary-color);">
+                                <h6 class="text-muted"><i class="fas fa-map-marker-alt" style="color: #f59e0b;"></i> Total Locations</h6>
+                                <h3 style="color: #f59e0b;">
                                     @php
                                         $totalLocations = \App\Models\Location::count();
                                     @endphp
@@ -351,7 +354,7 @@
                                 </h3>
                             </div>
                             <div class="col-md-3 mb-3">
-                                <h6 class="text-muted">Critical Alerts</h6>
+                                <h6 class="text-muted"><i class="fas fa-bell" style="color: #ef4444;"></i> Critical Alerts</h6>
                                 <h3 style="color: var(--danger-color);">
                                     @php
                                         $criticalAlerts = \App\Models\SoftwareInventory::where('renewal_date', '<=', now()->addDays(7))->count();
@@ -365,4 +368,96 @@
             </div>
         </div>
     @endif
+
+    <style>
+        /* ===== ICON ANIMATIONS ===== */
+        
+        /* Active - Glowing circular green */
+        .active-glow {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(16, 185, 129, 0.15);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+            animation: glow-active 2s ease-in-out infinite;
+        }
+
+        .active-glow-badge {
+            animation: glow-active 2s ease-in-out infinite;
+        }
+
+        @keyframes glow-active {
+            0%, 100% {
+                box-shadow: 0 0 10px rgba(16, 185, 129, 0.4), inset 0 0 10px rgba(16, 185, 129, 0.2);
+            }
+            50% {
+                box-shadow: 0 0 20px rgba(16, 185, 129, 0.7), inset 0 0 15px rgba(16, 185, 129, 0.3);
+            }
+        }
+
+        /* Expiring Soon - Slow blink */
+        .icon-pulse-slow {
+            animation: pulse-slow 2.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-slow {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        /* Expired - Fast blink */
+        .icon-pulse-fast {
+            animation: pulse-fast 0.8s ease-in-out infinite;
+        }
+
+        @keyframes pulse-fast {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        /* Badge styling */
+        .status-active {
+            background-color: #dcfce7;
+            color: #15803d;
+            border: 1px solid #86efac;
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-expiring {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-expired {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+    </style>
 @endsection

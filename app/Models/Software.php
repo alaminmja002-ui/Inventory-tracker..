@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Software extends Model
 {
+    protected $table = 'software'; // Add this line to use 'software' table instead of 'softwares'
+    
     protected $fillable = [
         'name',
         'oem',

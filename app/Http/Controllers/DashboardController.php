@@ -26,18 +26,31 @@ class DashboardController extends Controller
 
         // Statistics
         $totalSoftware = SoftwareInventory::count();
-        $activeSoftware = $inventories->where('status', 'active')->count();
+        $activeSoftware = SoftwareInventory::where('status', 'active')->count();
+        
+        // Filter expiring soon - only items WITH renewal_date and within 30 days
         $expiringSoon = $inventories->filter(function($inv) {
-            return $inv->days_remaining <= 30 && $inv->days_remaining > 0;
+            return $inv->days_remaining !== null 
+                && $inv->days_remaining <= 30 
+                && $inv->days_remaining > 0;
         })->count();
-        $expired = $inventories->where('is_expired', true)->count();
+        
+        // Filter expired - only items WITH renewal_date that are past renewal date
+        $expired = $inventories->filter(function($inv) {
+            return $inv->is_expired === true;
+        })->count();
 
         // Get pending alerts
-        $pendingAlerts = Alert::where('status', 'pending')
-            ->with('softwareInventory.software', 'softwareInventory.location')
-            ->orderBy('days_before', 'desc')
-            ->limit(10)
-            ->get();
+        $pendingAlerts = [];
+        try {
+            $pendingAlerts = Alert::where('status', 'pending')
+                ->with('softwareInventory.software', 'softwareInventory.location')
+                ->orderBy('days_before', 'desc')
+                ->limit(10)
+                ->get();
+        } catch (\Exception $e) {
+            // Alert table might not exist
+        }
 
         // Group by location for analysis
         $locations = Location::withCount('softwareInventories')->get();
@@ -47,13 +60,17 @@ class DashboardController extends Controller
 
         // Software expiring in next 30 days (sorted by renewal date)
         $expiringNext30Days = $inventories->filter(function($inv) {
-            return $inv->days_remaining <= 30 && $inv->days_remaining > 0;
-        })->sortBy('days_remaining');
+            return $inv->days_remaining !== null 
+                && $inv->days_remaining <= 30 
+                && $inv->days_remaining > 0;
+        })->sortBy('days_remaining')->take(10);
 
-        // Recently expired
+        // Recently expired (last 30 days)
         $recentlyExpired = $inventories->filter(function($inv) {
-            return $inv->is_expired && $inv->renewal_date->gte(Carbon::now()->subDays(30));
-        })->sortByDesc('renewal_date');
+            return $inv->is_expired === true 
+                && $inv->renewal_date 
+                && Carbon::parse($inv->renewal_date)->gte(Carbon::now()->subDays(30));
+        })->sortByDesc('renewal_date')->take(10);
 
         return view('dashboard.index', [
             'inventories' => $inventories,

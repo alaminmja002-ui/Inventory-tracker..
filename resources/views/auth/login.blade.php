@@ -233,15 +233,18 @@
             <div class="error-message">{{ $message }}</div>
         @enderror
     </div>
+<button type="submit" class="login-button">
+    <i class="fas fa-sign-in-alt"></i> Login
+</button>
 
-    <button type="submit" class="login-button">
-        <i class="fas fa-sign-in-alt"></i> Login
-    </button>
+<div class="register-link">
+    <a href="{{ route('landing') }}">⬅ Return to Home</a>
+</div>
 </form>
 
-        <div class="register-link">
+      <!--  <div class="register-link">
             Don't have an account? <a href="{{ route('register') }}">Create one</a>
-        </div>
+        </div>-->
     </div>
 </body>
 </html>

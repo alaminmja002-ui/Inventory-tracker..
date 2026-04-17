@@ -33,9 +33,9 @@
                             </label>
                             <select name="software_id" id="software_id" class="form-select @error('software_id') is-invalid @enderror" required>
                                 <option value="">-- Select Software --</option>
-                                @foreach($softwares as $software)
-                                    <option value="{{ $software->id }}" {{ $inventory->software_id == $software->id ? 'selected' : '' }}>
-                                        {{ $software->name }} ({{ $software->oem }})
+                                @foreach($software as $softwares)
+                                    <option value="{{ $softwares->id }}" {{ $inventory->software_id == $softwares->id ? 'selected' : '' }}>
+                                        {{ $softwares->name }} ({{ $softwares->oem }})
                                     </option>
                                 @endforeach
                             </select>
@@ -93,15 +93,15 @@
                                 @enderror
                             </div>
                             <div class="col-md-6">
-                                <label for="currency" class="form-label fw-bold">
-                                    <i class="fas fa-dollar-sign"></i> Currency *
+                                <label for="currency" class="form-label fw-bold" id="currency_label">
+                                    <i class="fas fa-dollar-sign"></i> Currency ({{ $inventory->currency }} $) *
                                 </label>
-                                <select name="currency" id="currency" class="form-select @error('currency') is-invalid @enderror" required>
-                                    <option value="NGN" {{ $inventory->currency == 'NGN' ? 'selected' : '' }}>NGN (Nigerian Naira)</option>
-                                    <option value="USD" {{ $inventory->currency == 'USD' ? 'selected' : '' }}>USD (US Dollar)</option>
-                                    <option value="INR" {{ $inventory->currency == 'INR' ? 'selected' : '' }}>INR (Indian Rupee)</option>
-                                    <option value="EUR" {{ $inventory->currency == 'EUR' ? 'selected' : '' }}>EUR (Euro)</option>
-                                    <option value="GBP" {{ $inventory->currency == 'GBP' ? 'selected' : '' }}>GBP (British Pound)</option>
+                                <select name="currency" id="currency" class="form-select @error('currency') is-invalid @enderror" required onchange="updateCurrencyLabel()">
+                                    <option value="NGN" data-symbol="₦" {{ $inventory->currency == 'NGN' ? 'selected' : '' }}>NGN ₦ (Nigerian Naira)</option>
+                                    <option value="USD" data-symbol="$" {{ $inventory->currency == 'USD' ? 'selected' : '' }}>USD $ (US Dollar)</option>
+                                    <option value="INR" data-symbol="₹" {{ $inventory->currency == 'INR' ? 'selected' : '' }}>INR ₹ (Indian Rupee)</option>
+                                    <option value="EUR" data-symbol="€" {{ $inventory->currency == 'EUR' ? 'selected' : '' }}>EUR € (Euro)</option>
+                                    <option value="GBP" data-symbol="£" {{ $inventory->currency == 'GBP' ? 'selected' : '' }}>GBP £ (British Pound)</option>
                                 </select>
                                 @error('currency')
                                     <div class="invalid-feedback">{{ $message }}</div>
@@ -112,21 +112,22 @@
                         <!-- Cost Information -->
                         <div class="row mb-4">
                             <div class="col-md-6">
-                                <label for="unit_cost" class="form-label fw-bold">
-                                    <i class="fas fa-tag"></i> Unit Cost
+                                <label for="unit_cost" class="form-label fw-bold" id="unit_cost_label">
+                                    <i class="fas fa-tag"></i> Unit Cost ({{ $inventory->currency }} $)
                                 </label>
                                 <input type="number" name="unit_cost" id="unit_cost" class="form-control @error('unit_cost') is-invalid @enderror" 
-                                       step="0.01" value="{{ $inventory->unit_cost }}">
+                                       step="0.01" value="{{ $inventory->unit_cost }}" oninput="calculateTotal()">
                                 @error('unit_cost')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
                             <div class="col-md-6">
-                                <label for="total_cost" class="form-label fw-bold">
-                                    <i class="fas fa-money-bill-wave"></i> Total Cost
+                                <label for="total_cost" class="form-label fw-bold" id="total_cost_label">
+                                    <i class="fas fa-money-bill-wave"></i> Total Cost with VAT ({{ $inventory->currency }} $)
                                 </label>
                                 <input type="number" name="total_cost" id="total_cost" class="form-control @error('total_cost') is-invalid @enderror" 
-                                       step="0.01" value="{{ $inventory->total_cost }}">
+                                       step="0.01" value="{{ $inventory->total_cost }}" readonly>
+                                <small class="form-text text-muted">Total cost (quantity × unit cost) + 7.5% VAT</small>
                                 @error('total_cost')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
@@ -227,15 +228,55 @@
     </div>
 
     <script>
-        // Auto-calculate total cost when unit cost or quantity changes
-        document.getElementById('unit_cost').addEventListener('input', calculateTotal);
-        document.getElementById('quantity').addEventListener('input', calculateTotal);
+        // VAT Rate constant
+        const VAT_RATE = 0.075; // 7.5%
 
+        // Currency symbols mapping
+        const currencySymbols = {
+            'NGN': '₦',
+            'USD': '$',
+            'INR': '₹',
+            'EUR': '€',
+            'GBP': '£'
+        };
+
+        // Update currency label with symbol
+        function updateCurrencyLabel() {
+            const currencySelect = document.getElementById('currency');
+            const currencyCode = currencySelect.value;
+            const currencySymbol = currencySymbols[currencyCode] || currencyCode;
+
+            // Update all currency labels
+            document.getElementById('currency_label').innerHTML = `
+                <i class="fas fa-dollar-sign"></i> Currency (${currencyCode} ${currencySymbol}) *
+            `;
+            
+            document.getElementById('unit_cost_label').innerHTML = `
+                <i class="fas fa-tag"></i> Unit Cost (${currencyCode} ${currencySymbol})
+            `;
+            
+            document.getElementById('total_cost_label').innerHTML = `
+                <i class="fas fa-money-bill-wave"></i> Total Cost with VAT (${currencyCode} ${currencySymbol})
+            `;
+
+            // Recalculate total cost
+            calculateTotal();
+        }
+
+        // Auto-calculate total cost when unit cost or quantity changes (with 7.5% VAT)
         function calculateTotal() {
             const unitCost = parseFloat(document.getElementById('unit_cost').value) || 0;
             const quantity = parseInt(document.getElementById('quantity').value) || 1;
-            const totalCost = unitCost * quantity;
+            const subtotal = unitCost * quantity;
+            const vat = subtotal * VAT_RATE;
+            const totalCost = subtotal + vat;
             document.getElementById('total_cost').value = totalCost.toFixed(2);
         }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCurrencyLabel();
+            calculateTotal();
+        });
     </script>
 @endsection

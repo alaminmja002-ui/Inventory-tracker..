@@ -10,12 +10,28 @@ class Kernel extends ConsoleKernel
     /**
      * Define the application's command schedule.
      */
-    protected function schedule(Schedule $schedule): void
-    {
-        // $schedule->command('inspire')->hourly();
-    }
 
+   protected function schedule(Schedule $schedule): void
+{
+    // Run the software expiration alerts every day at 8:00 AM
+    $schedule->command('software:send-expiration-alerts')
+        ->dailyAt('10:19')  // Runs at 8:00 AM every day
+        ->name('software-expiration-alerts')  // Give it a name
+        ->onSuccess(function () {
+            // This runs if the command succeeds
+            \Log::info('Software expiration alerts sent successfully');
+        })
+        ->onFailure(function () {
+            // This runs if there's an error
+            \Log::error('Software expiration alerts failed');
+        });
+}
+    
+    
+    
+    
     /**
+     * 
      * Register the commands for the application.
      */
     protected function commands(): void
